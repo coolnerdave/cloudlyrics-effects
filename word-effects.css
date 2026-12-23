@@ -1,0 +1,23 @@
+/* CloudLyrics Effects 0.1.0. The word moves, and ::after draws its light or ghost, for as long as one runs.
+   Words should be inline-block. Their own ::after must be free.
+   --wfx-flash is the colour of a flash, --wfx-glow the light around it.
+   SPDX-License-Identifier: MIT */
+[data-wfx] { position: relative; }
+[data-wfx-text]::after {
+  content: attr(data-wfx-text);
+  content: attr(data-wfx-text) / "";
+  position: absolute; inset: 0; opacity: 0; pointer-events: none;
+  white-space: nowrap; color: transparent;
+}
+.wfx-wraps[data-wfx-text]::after { white-space: normal; }
+[data-wfx=flash]::after {
+  color: var(--wfx-flash, #fff);
+  text-shadow: 0 0 .06em var(--wfx-glow, #fff), 0 0 .3em color-mix(in srgb, var(--wfx-glow, #fff) 85%, transparent),
+    0 0 .8em color-mix(in srgb, var(--wfx-glow, #fff) 55%, transparent), 0 0 1.5em color-mix(in srgb, var(--wfx-glow, #fff) 30%, transparent);
+}
+[data-wfx=echo]::after {
+  text-shadow: .1em .04em .02em color-mix(in srgb, var(--wfx-glow, #fff) 42%, transparent),
+    .24em .1em .05em color-mix(in srgb, var(--wfx-glow, #fff) 24%, transparent), .42em .17em .09em color-mix(in srgb, var(--wfx-glow, #fff) 13%, transparent);
+}
+[data-wfx=fade]::after { text-shadow: 0 0 .22em color-mix(in srgb, var(--wfx-glow, #fff) 80%, transparent); }
+@media (forced-colors: active) { [data-wfx-text]::after { display: none; } }

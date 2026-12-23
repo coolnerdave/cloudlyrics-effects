@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>CloudLyrics Effects demo</title>
+<link rel="stylesheet" href="../word-effects.css">
+<style>
+  :root { color-scheme: dark; --paper: #f5e8dc; --room: #45202e; }
+  body { margin: 0; min-height: 100vh; box-sizing: border-box; padding: 7vh clamp(20px, 8vw, 120px) 120px; background: var(--room); color: var(--paper); font: 16px/1.5 system-ui, sans-serif; }
+  h1 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+  header p { max-width: 58ch; margin: .3rem 0 0; opacity: .8; }
+  #lyrics { margin: 7vh 0; font-size: clamp(1.7rem, 4.6vw, 3.4rem); font-weight: 700; line-height: 1.28; letter-spacing: -.02em; }
+  .line { margin: 0 0 .5em; opacity: .42; transition: opacity .3s; }
+  .line.now, body.held .line { opacity: 1; }
+  .word { display: inline-block; font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; border-radius: .1em; text-decoration: underline transparent .05em; text-underline-offset: .18em; }
+  .word.marked { text-decoration-color: rgb(245 232 220 / 45%); }
+  .word[aria-pressed=true] { background: rgb(245 232 220 / 16%); }
+  :focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
+  form { position: fixed; inset: auto 0 0; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 14px clamp(20px, 8vw, 120px); background: #341722; }
+  form button, select { font: inherit; color: inherit; background: #5c2f3f; border: 0; border-radius: 6px; padding: 8px 14px; min-width: 76px; }
+  input { flex: 1 1 180px; accent-color: var(--paper); }
+  details { max-width: 58ch; } pre { overflow: auto; font-size: .85rem; }
+</style>
+<header>
+  <h1>CloudLyrics Effects</h1>
+  <p>Press Play. To change an effect, choose a word, then an effect. The words are invented and there is no sound.</p>
+</header>
+<main id="lyrics"></main>
+<details><summary>These effects as data</summary><pre id="data"></pre></details>
+<form onsubmit="return false">
+  <button id="play" type="button">Play</button>
+  <input id="seek" type="range" min="0" max="16000" value="0" aria-label="Position">
+  <label>Effect <select id="effect" disabled></select></label>
+</form>
+<script src="../word-effects.js"></script>
+<script>
+  // Any lyrics source works, as long as every word or syllable has a start and an end.
+  const p = (text, ms, endMs) => ({ text, ms, endMs });
+  const lines = [
+    { words: [p("Pa",1000,1200), p("per ",1200,1500), p("boats ",1600,2200), p("fall ",2400,2900), p("over",3000,3700)] },
+    { words: [p("Lights ",4600,5000), p("in ",5100,5250), p("the ",5250,5400), p("wa",5500,5800), p("ter",5800,6500)] },
+    { words: [p("Call ",7600,8100), p("it ",8200,8400), p("back ",8500,9100), p("to ",9200,9400), p("me",9500,10400)] },
+    { lang: "ja", words: [p("青",11600,11900), p("い",11900,12100), p("傘",12200,12600), p("が",12600,12800), p("回",12900,13200), p("る",13200,13800)] }
+  ];
+  const LENGTH = 16000;
+  let cues = [{ at:2400, words:1, effect:"drop" }, { at:4600, words:1, effect:"flash" }, { at:7600, words:3, effect:"echo" },
+    { at:9500, words:1, effect:"fade" }, { at:12200, words:1, effect:"shake" }];
+
+  const $ = id => document.getElementById(id), words = WordEffects.wordsFrom(lines), nodes = [];
+  lines.forEach((line, i) => {
+    const row = $("lyrics").appendChild(document.createElement("p"));
+    row.className = "line";
+    if (line.lang) row.lang = line.lang;
+    // wordStarts keeps the drawn words the same as the ones the effects count.
+    const starts = WordEffects.wordStarts(line.words);
+    line.words.forEach((piece, j) => {
+      if (starts[j]) {
+        const index = nodes.length, node = document.createElement("button");
+        node.type = "button";
+        node.className = "word";
+        node.onclick = () => choose(index);
+        nodes.push(node);
+        row.append(node);
+      }
+      nodes.at(-1).append(piece.text.trim());
+      if (/\s$/.test(piece.text)) row.append(" ");
+    });
+  });
+
+  const player = WordEffects.create({ element: (word, index) => nodes[index] });
+  player.setWords(words);
+
+  let ms = 0, last = 0, playing = false, chosen = -1;
+  for (const effect of ["none", ...WordEffects.EFFECTS]) $("effect").add(new Option(effect[0].toUpperCase() + effect.slice(1), effect));
+
+  function show() {
+    player.setCues(cues);
+    const marks = [];
+    for (const { cue, from, to } of WordEffects.resolve(cues, words)) for (let i = from; i <= to; i++) marks[i] = cue.effect;
+    nodes.forEach((node, i) => {
+      node.classList.toggle("marked", !!marks[i]);
+      node.setAttribute("aria-pressed", i === chosen);
+    });
+    $("effect").disabled = chosen < 0;
+    $("effect").value = marks[chosen] || "none";
+    $("data").textContent = JSON.stringify(cues, null, 2);
+  }
+  function setPlaying(on) {
+    playing = on;
+    $("play").textContent = on ? "Pause" : "Play";
+    document.body.classList.toggle("held", !on);
+  }
+  function choose(index) {
+    setPlaying(false);
+    chosen = index;
+    show();
+  }
+  $("effect").onchange = event => {
+    const effect = event.target.value === "none" ? null : event.target.value;
+    cues = WordEffects.setRange(cues, words, chosen, chosen, effect);
+    show();
+    if (effect) player.preview(chosen, chosen, effect);
+  };
+  $("play").onclick = () => { if (ms >= LENGTH) ms = 0; setPlaying(!playing); };
+  $("seek").oninput = event => { ms = +event.target.value; };
+
+  function frame(now) {
+    if (playing) ms = Math.min(LENGTH, ms + now - last);
+    last = now;
+    if (ms >= LENGTH && playing) setPlaying(false);
+    const line = lines.findLastIndex(l => l.words[0].ms <= ms);
+    document.querySelectorAll(".line").forEach((row, i) => row.classList.toggle("now", i === line));
+    if (document.activeElement !== $("seek") || playing) $("seek").value = ms;
+    player.tick(ms, { paused: !playing, lines: [line] });
+    requestAnimationFrame(frame);
+  }
+  setPlaying(false);
+  show();
+  requestAnimationFrame(frame);
+</script>
+</html>

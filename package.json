@@ -1,0 +1,10 @@
+{
+  "name": "cloudlyrics-effects",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Small timed effects on single words of synced lyrics",
+  "license": "MIT",
+  "main": "word-effects.js",
+  "files": ["word-effects.js", "word-effects.css", "FORMAT.md"],
+  "scripts": { "test": "node --test" }
+}
