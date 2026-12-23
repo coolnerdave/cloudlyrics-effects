@@ -10,7 +10,7 @@ A cue places one effect on one or more words, by time:
 | --- | --- |
 | `at` | Start of the first word, in whole milliseconds from the start of the recording |
 | `words` | How many words, 1 to 6. They stay within one line. |
-| `effect` | `drop`, `flash`, `shake`, `echo` or `fade` |
+| `effect` | `drop`, `flash`, `shake`, `echo`, `fade`, `pulse`, `sway`, `rush`, `float`, `turn`, `shine` or `fireworks`. The last seven need library 0.2.0; earlier versions skip them. |
 
 A song has at most 24 cues, and no two share the same `at`. Readers must ignore fields they do not know and skip cues they cannot read.
 

@@ -43,8 +43,8 @@
     { lang: "ja", words: [p("青",11600,11900), p("い",11900,12100), p("傘",12200,12600), p("が",12600,12800), p("回",12900,13200), p("る",13200,13800)] }
   ];
   const LENGTH = 16000;
-  let cues = [{ at:2400, words:1, effect:"drop" }, { at:4600, words:1, effect:"flash" }, { at:7600, words:3, effect:"echo" },
-    { at:9500, words:1, effect:"fade" }, { at:12200, words:1, effect:"shake" }];
+  let cues = [{ at:1000, words:1, effect:"pulse" }, { at:1600, words:1, effect:"float" }, { at:2400, words:1, effect:"drop" }, { at:3000, words:1, effect:"shine" }, { at:4600, words:1, effect:"flash" }, { at:5500, words:1, effect:"fireworks" }, { at:7600, words:3, effect:"echo" },
+    { at:9200, words:1, effect:"rush" }, { at:9500, words:1, effect:"fade" }, { at:11600, words:1, effect:"sway" }, { at:12200, words:1, effect:"shake" }, { at:12900, words:1, effect:"turn" }];
 
   const $ = id => document.getElementById(id), words = WordEffects.wordsFrom(lines), nodes = [];
   lines.forEach((line, i) => {
