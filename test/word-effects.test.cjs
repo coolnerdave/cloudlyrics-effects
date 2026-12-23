@@ -29,3 +29,31 @@ test('a seek plays nothing it skipped',()=>{
  s.tick(0,false);s.tick(8900,false);s.tick(9010,false)
  assert.deepEqual(log,[9000])
 })
+test('new effects start and end at rest, and long words move less',()=>{
+ const seen=[];let wide=120,direction='ltr'
+ globalThis.getComputedStyle=()=>({direction,fontSize:'40px',lineHeight:'50px'})
+ const node={offsetHeight:50,get offsetWidth(){return wide},textContent:'x',setAttribute(){},removeAttribute(){},classList:{toggle(){},remove(){}},
+  animate(frames,o){seen.push({frames,o});return {cancel(){}}}}
+ const player=fx.create({element:()=>node});player.setWords([{line:0,k:0,start:0,end:500}])
+ const show=e=>{seen.length=0;player.stop();player.preview(0,0,e);return seen.slice()}
+ try{
+  for(const e of ['pulse','sway','rush','float','turn']){
+   const runs=show(e);assert(runs.length,e)
+   for(const {frames,o} of runs){
+    const {offset:a,easing,...first}=frames[0],{offset:b,...last}=frames.at(-1)
+    assert.deepEqual([a,b],[0,1],e);if(o.pseudoElement)assert.deepEqual([first.opacity,last.opacity],[0,0],e);else assert.deepEqual(first,last,e);assert(o.duration<=3000,e)
+    assert(frames.every((f,i)=>!i||f.offset>=frames[i-1].offset),e)
+   }
+  }
+  const most=(e,key)=>Math.max(...show(e)[0].frames.map(f=>parseFloat(f[key])))
+  const short=[most('pulse','scale'),most('sway','rotate')];wide=480
+  assert(most('pulse','scale')<short[0]&&most('sway','rotate')<short[1])
+  // The streak and the band follow the reading direction, and shine is not limited like a flash.
+  const pull=()=>parseFloat(show('rush')[0].frames[1].translate);assert(pull()<0);direction='rtl';assert(pull()>0)
+  const band=()=>show('shine')[0].frames[0].maskPosition;assert.equal(band(),'0% 0');direction='ltr';assert.equal(band(),'100% 0')
+ }finally{delete globalThis.getComputedStyle}
+})
+test('rush and fireworks start before their word',()=>{
+ const early=e=>fx.timeline(fx.resolve([cue(1000,1,e)],words),words).map(e=>[e.at,e.start])
+ assert.deepEqual([early('rush'),early('fireworks')],[[[850,1000]],[[700,1000]]])
+})

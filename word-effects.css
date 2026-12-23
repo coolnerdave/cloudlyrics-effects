@@ -1,6 +1,8 @@
-/* CloudLyrics Effects 0.1.0. The word moves, and ::after draws its light or ghost, for as long as one runs.
+/* CloudLyrics Effects 0.2.0. The word moves, and ::after draws its light or ghost, for as long as one runs.
    Words should be inline-block. Their own ::after must be free.
-   --wfx-flash is the colour of a flash, --wfx-glow the light around it.
+   --wfx-flash is the colour of a flash, --wfx-glow the light around it,
+   --wfx-trail the blur, rings and reflection when they should differ from the light,
+   --wfx-spark-1 to -3 the colours of fireworks.
    SPDX-License-Identifier: MIT */
 [data-wfx] { position: relative; }
 [data-wfx-text]::after {
@@ -20,4 +22,21 @@
     .24em .1em .05em color-mix(in srgb, var(--wfx-glow, #fff) 24%, transparent), .42em .17em .09em color-mix(in srgb, var(--wfx-glow, #fff) 13%, transparent);
 }
 [data-wfx=fade]::after { text-shadow: 0 0 .22em color-mix(in srgb, var(--wfx-glow, #fff) 80%, transparent); }
-@media (forced-colors: active) { [data-wfx-text]::after { display: none; } }
+[data-wfx=sway] { transform-origin: 50% 0; }
+/* These sit behind the letters, so the word stays as readable as before. */
+:is([data-wfx=pulse], [data-wfx=rush], [data-wfx=float], [data-wfx=fireworks]) { isolation: isolate; }
+:is([data-wfx=pulse], [data-wfx=rush], [data-wfx=float])::after { z-index: -1; }
+[data-wfx=pulse]::after { color: color-mix(in srgb, var(--wfx-trail, var(--wfx-glow, #fff)) 60%, transparent); }
+[data-wfx=rush]::after {
+  color: color-mix(in srgb, var(--wfx-trail, var(--wfx-glow, #fff)) 62%, transparent);
+  filter: blur(.09em); transform-origin: 100% 50%;
+}
+.wfx-back[data-wfx=rush]::after { transform-origin: 0 50%; }
+[data-wfx=float]::after { color: color-mix(in srgb, var(--wfx-trail, var(--wfx-glow, #fff)) 34%, transparent); filter: blur(.07em); }
+[data-wfx=shine]::after {
+  inset: -.5em; padding: .5em; color: var(--wfx-glow, #fff);
+  text-shadow: 0 0 .08em var(--wfx-glow, #fff), 0 0 .3em color-mix(in srgb, var(--wfx-glow, #fff) 85%, transparent), 0 0 .7em color-mix(in srgb, var(--wfx-glow, #fff) 60%, transparent);
+  mask: linear-gradient(105deg, transparent 42%, #000 50%, transparent 58%) 100% 0 / 300% 100% no-repeat;
+}
+.wfx-canvas { position: absolute; z-index: -1; max-width: none; pointer-events: none; }
+@media (forced-colors: active) { [data-wfx-text]::after, .wfx-canvas { display: none; } }

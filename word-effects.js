@@ -1,5 +1,5 @@
 // ============================================================
-// CloudLyrics Effects 0.1.0
+// CloudLyrics Effects 0.2.0
 // https://github.com/coolnerdave/cloudlyrics-effects
 // Small timed effects on single words of synced lyrics. No dependencies, no network,
 // no storage. The host supplies the words, their elements and the playback time.
@@ -9,13 +9,13 @@
 
 var WordEffects = (() => {
   const VERSION = 1;        // of the cue format
-  const EFFECTS = Object.freeze(["drop","flash","shake","echo","fade"]);
+  const EFFECTS = Object.freeze(["drop","flash","shake","echo","fade","pulse","sway","rush","float","turn","shine","fireworks"]);
   const MAX_CUES = 24, MAX_WORDS = 6;
   const NEAR = 250;         // how far a cue may sit from its word, in ms
   const LATE = 250;         // how late an effect may still start, in ms
   const JUMP = 600;         // a longer step than this is a seek
   const FLASH_GAP = 1000;   // never more than one flash a second
-  const LEAD = { drop: 240 }; // the word lifts first, then falls on its own start
+  const LEAD = { drop: 240, rush: 150, fireworks: 300 }; // these wind up first, then land on the word's own start
 
   // ── Cues ────────────────────────────────────────────────────
   // [{ at, words, effect }]: start of the first word in ms, how many words, which effect.
@@ -156,12 +156,16 @@ var WordEffects = (() => {
   }
 
   // ── Motion ──────────────────────────────────────────────────
-  // The word itself only moves through translate and opacity, which leave the lift's
-  // transform and the letters' measured widths alone. Light and ghosts are a copy of
-  // the word drawn by ::after, so the sung letters are never touched.
+  // The word itself only moves through translate, rotate, scale and opacity, which leave the
+  // lift's transform and the letters' measured widths alone. Light and ghosts are a copy of
+  // the word drawn by ::after, and fireworks a canvas behind it, so the sung letters are never touched.
 
   const at = (offset, frame, easing) => ({ offset, ...frame, ...(easing ? { easing } : {}) });
   const y = em => ({ translate:"0 " + em + "em" });
+  const SPARKS = ["#ffd68a","#ff9a86","#a6d0ff"];
+  const clamp = (n, min, max) => Math.max(min,Math.min(max,n));
+  // Each takes the word's length in ms, whether this is a preview, its width in em and
+  // its reading direction, 1 or -1. Width keeps the ends of long words off their neighbours.
   const MOTION = {
     drop: () => ({ ms:640, word:[at(0,y(0),"cubic-bezier(.2,.7,.3,1)"), at(.375,y(-.42),"cubic-bezier(.55,0,.9,.5)"),
       at(.67,y(0),"ease-out"), at(.8,y(-.05),"ease-in"), at(1,y(0))] }),
@@ -176,8 +180,76 @@ var WordEffects = (() => {
         word:preview ? [at(0,{opacity:1},"ease-in-out"), at(ms/(ms+700),{opacity:.3}), at((ms+350)/(ms+700),{opacity:.3},"ease-in"), at(1,{opacity:1})]
           : [at(0,{opacity:1},"ease-in-out"), at(1,{opacity:.3})],
         copy:[at(0,{opacity:0,translate:"0 0"},"ease-out"), at(.3,{opacity:.8,translate:"0 -.06em"},"ease-out"), at(preview ? .6 : 1,{opacity:0,translate:"0 -.24em"})].concat(preview ? at(1,{opacity:0,translate:"0 -.24em"}) : []) };
-    }
+    },
+    // A heartbeat. Each beat sends an outline of the word outwards.
+    pulse: (span, preview, wide) => {
+      const big = Math.min(.12,.22/wide), s = n => ({ scale:String(1+big*n) }), ring = (n, opacity) => ({ opacity, scale:(1+.75*n/wide) + " " + (1+.75*n) });
+      return { ms:1100, word:[at(0,s(0),"ease-out"), at(.09,s(1),"ease-in-out"), at(.22,s(.05),"ease-out"), at(.33,s(.7),"ease-in-out"), at(.6,s(0)), at(1,s(0))],
+        copy:[at(0,ring(0,0)), at(.06,ring(0,1),"cubic-bezier(.2,.6,.4,1)"), at(.3,ring(.8,0)), at(.3,ring(0,0)), at(.32,ring(0,.8),"cubic-bezier(.2,.6,.4,1)"), at(1,ring(1,0))] };
+    },
+    // Hangs from its top edge and swings to rest.
+    sway: (span, preview, wide) => {
+      const most = Math.min(7,28/wide), turn = n => ({ rotate:most*n + "deg" });
+      return { ms:clamp(span*1.6,1300,2200), word:[at(0,turn(0),"ease-out"), at(.12,turn(-1),"ease-in-out"), at(.34,turn(.72),"ease-in-out"),
+        at(.55,turn(-.42),"ease-in-out"), at(.74,turn(.2),"ease-in-out"), at(.89,turn(-.07),"ease-in-out"), at(1,turn(0))] };
+    },
+    // Draws back, then shoots forward out of a streak of its own blur.
+    rush: (span, preview, wide, way) => {
+      const x = em => ({ translate:em*way + "em 0" }), streak = (em, opacity) => ({ opacity, scale:(1+em/wide) + " 1" });
+      return { ms:620, word:[at(0,x(0),"ease-out"), at(.24,x(-.1),"cubic-bezier(.5,0,.3,1)"), at(.44,x(.17),"ease-out"), at(.7,x(-.02),"ease-in-out"), at(1,x(0))],
+        copy:[at(0,streak(0,0)), at(.24,streak(.2,0),"ease-out"), at(.38,streak(1.5,1),"ease-out"), at(.85,streak(0,0)), at(1,streak(0,0))] };
+    },
+    // Levitates. Its reflection stays on the ground and softens as the word climbs.
+    float: (span, preview, wide) => {
+      const tilt = Math.min(1.5,6/wide), up = (em, n = 0) => ({ translate:"0 " + -em + "em", rotate:tilt*n + "deg" }), below = (em, opacity) => ({ translate:"0 " + em*1.5 + "em", opacity });
+      return { ms:clamp(span*1.6,1800,2800), word:[at(0,up(0),"ease-in-out"), at(.3,up(.34,-1),"ease-in-out"), at(.5,up(.27,.6),"ease-in-out"), at(.68,up(.33,-.4),"ease-in-out"), at(1,up(0))],
+        copy:[at(0,below(0,0),"ease-in-out"), at(.3,below(.34,1),"ease-in-out"), at(.5,below(.27,1),"ease-in-out"), at(.68,below(.33,1),"ease-in-out"), at(1,below(0,0))] };
+    },
+    // Like a sign with the word on both sides, so it is never seen backwards.
+    turn: () => {
+      const face = deg => ({ rotate:"y " + deg + "deg" });
+      return { ms:900, word:[at(0,face(0),"ease-in"), at(.3,face(90)), at(.3,face(-90)), at(.5,face(90)), at(.5,face(-90),"cubic-bezier(.1,.6,.3,1)"), at(1,face(0))] };
+    },
+    // A narrow band of light passes along the letters, once.
+    shine: (span, preview, wide, way) => {
+      const from = { maskPosition:way > 0 ? "100% 0" : "0% 0" }, to = { maskPosition:way > 0 ? "0% 0" : "100% 0" };
+      return { ms:clamp(span*1.2,900,1800), copy:[at(0,{ opacity:1, ...from },"cubic-bezier(.4,.1,.5,1)"), at(1,{ opacity:1, ...to })] };
+    },
+    // Rockets leave the word and burst around it. Drawn on a canvas behind the letters.
+    fireworks: (span, preview, wide) => ({ ms:2300, draw:FIREWORKS, half:[wide/2+2.1,2.3] })
   };
+
+  // Units are ems from the middle of the word. The same moment always looks the same, so it can pause.
+  function FIREWORKS(ctx, now, wide, colours) {
+    const line = (from, to, width, colour, alpha) => {
+      if (alpha <= .01) return;
+      ctx.globalAlpha = Math.min(1,alpha); ctx.strokeStyle = colour; ctx.lineWidth = width;
+      ctx.beginPath(); ctx.moveTo(...from); ctx.lineTo(...to); ctx.stroke();
+    };
+    ctx.lineCap = "round"; ctx.globalCompositeOperation = "lighter";
+    [[0,-.75,1.7,300],[-.42,-.35,1.25,580],[.42,-.5,1.4,860]].slice(0,wide < 1.6 ? 2 : 3).forEach(([px,py,reach,lit],b) => {
+      const x = px*wide, age = now-lit, colour = colours[b];
+      if (age < 0) {
+        const climb = ms => py*(1-(1-clamp(1+ms/300,0,1))**2);
+        if (age > -300) line([x,climb(age-70)],[x,climb(age)],.055,colour,.9);
+        return;
+      }
+      if (age < 320) {
+        // Rings of one colour. A gradient to transparent would turn grey on a light background.
+        ctx.fillStyle = colour; ctx.globalAlpha = .06*(1-age/320)**2;
+        for (let n=1; n<=12; n++) { ctx.beginPath(); ctx.arc(x,py,.75*(n/12)**1.5,0,7); ctx.fill(); }
+      }
+      const life = 1350, u = age/life;
+      if (u >= 1) return;
+      for (let i=0; i<26; i++) {
+        // Two shells, each spark slightly off its place so a burst is not a wheel.
+        const turn = i*Math.PI/13+Math.sin(i*7.3+b)*.09, far = reach*(i%2 ? .93+.07*Math.sin(i*3.1) : .58+.08*Math.cos(i*5.7));
+        const spot = t => { const out = far*(1-Math.exp(-4.4*t)); return [x+out*Math.cos(turn),py+out*Math.sin(turn)+.55*t*t]; };
+        const glint = u > .45 ? .72+.28*Math.sin(age*.03+i*2.4) : 1, alpha = (1-u)**.65*glint, tail = .16*(1-.45*u);
+        for (let n=0; n<4; n++) line(spot(Math.max(0,u-tail*(n+1)/4)),spot(Math.max(0,u-tail*n/4)),.052*(1-.45*u)*(1-n*.16),colour,alpha*(1-n*.25));
+      }
+    });
+  }
 
   // One flash limit for the whole page, however many players share it.
   const mayFlash = createFlashLimit();
@@ -193,21 +265,46 @@ var WordEffects = (() => {
       for (const motion of item.motions) motion.cancel();
       item.node.removeAttribute("data-wfx");
       item.node.removeAttribute("data-wfx-text");
-      item.node.classList.remove("wfx-wraps");
+      item.node.classList.remove("wfx-wraps","wfx-back");
+      item.canvas?.remove();
     }
     // Previews carry on unless asked for too.
     function stop(previews = true) {
       for (const item of [...running]) if (previews || !item.preview) finish(item);
     }
 
+    // The canvas has an animation of its own, so pausing and finishing work as for the others.
+    function paint(item, plan, em, wide, style) {
+      const canvas = item.canvas = item.node.ownerDocument.createElement("canvas"), ctx = canvas.getContext("2d");
+      const [w,h] = plan.half, scale = em*Math.min(2,globalThis.devicePixelRatio || 1);
+      canvas.width = Math.ceil(2*w*scale); canvas.height = Math.ceil(2*h*scale);
+      canvas.ariaHidden = "true"; canvas.className = "wfx-canvas";
+      canvas.style.cssText = `width:${2*w}em;height:${2*h}em;left:calc(50% - ${w}em);top:calc(50% - ${h}em)`;
+      item.node.append(canvas);
+      const colours = SPARKS.map((colour,i) => style.getPropertyValue("--wfx-spark-"+(i+1)).trim() || colour);
+      const motion = canvas.animate([{ opacity:1 },{ opacity:1 }],{ duration:plan.ms });
+      let drawn = -1;
+      requestAnimationFrame(function frame() {
+        if (!running.has(item)) return;
+        const now = motion.currentTime;
+        if (now !== null && now !== drawn) {
+          ctx.reset(); ctx.setTransform(scale,0,0,scale,w*scale,h*scale);
+          plan.draw(ctx,drawn = now,wide,colours);
+        }
+        requestAnimationFrame(frame);
+      });
+      return motion;
+    }
+
     function animate(index, effect, { span = 400, elapsed = 0, preview = false }) {
       const node = element(words[index],index);
       if (!node?.animate) return;
       for (const item of [...running]) if (item.node === node) finish(item);
-      const plan = MOTION[effect](span,preview);
+      const style = getComputedStyle(node), way = style.direction === "rtl" ? -1 : 1;
+      const em = parseFloat(style.fontSize), wide = Math.max(.5,node.offsetWidth/em), plan = MOTION[effect](span,preview,wide,way);
       const item = { node, preview, keep:plan.keep, motions:[], line:words[index].line };
       if (plan.copy) {
-        const style = getComputedStyle(node);
+        node.classList.toggle("wfx-back",way < 0);
         node.classList.toggle("wfx-wraps",node.offsetHeight > 1.6*parseFloat(style.lineHeight));
         node.setAttribute("data-wfx-text",node.textContent);
       }
@@ -215,6 +312,11 @@ var WordEffects = (() => {
       for (const [frames,pseudoElement] of [[plan.word],[plan.copy,"::after"]]) {
         if (!frames) continue;
         const motion = node.animate(frames,{ duration:plan.ms, fill:plan.keep ? "forwards" : "none", ...(pseudoElement ? { pseudoElement } : {}) });
+        motion.currentTime = Math.min(elapsed,plan.ms-1);
+        item.motions.push(motion);
+      }
+      if (plan.draw) {
+        const motion = paint(item,plan,em,wide,style);
         motion.currentTime = Math.min(elapsed,plan.ms-1);
         item.motions.push(motion);
       }
