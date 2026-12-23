@@ -6,7 +6,9 @@ It is one script and one stylesheet, with no dependencies, no network access and
 
 It was made for [CloudLyrics](https://www.cloudlyrics.org/), which shows synced lyrics on SoundCloud, and is shared so other lyrics extensions can use it too.
 
-To try it, download the repository and open `demo/index.html` in a browser.
+[Try the interactive playground](https://www.cloudlyrics.org/effects/) or [suggest an effect](https://github.com/coolnerdave/cloudlyrics-effects/issues/new).
+
+To try it offline, download the repository and open `demo/index.html` in a browser.
 
 ## Use it
 

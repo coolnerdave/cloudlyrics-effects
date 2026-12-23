@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Try twelve open-source lyric effects, suggest an idea or use the CloudLyrics Effects library in your own player."><title>CloudLyrics Effects · Playground</title><link rel="icon" href="effects.svg"><link rel="stylesheet" href="../word-effects.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#100e14;color:#fff9ef;font:16px/1.45 "Helvetica Neue",Arial,sans-serif;--accent:#c4a4ff}
+header,main,footer{width:min(90%,1180px);margin:auto}header,footer,.brand,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:24px 0 36px}.brand{font-size:22px;font-weight:700;letter-spacing:-1px;gap:0}.brand img{width:36px;margin-right:8px}em{font-family:Georgia,serif;font-weight:400;color:var(--accent);margin-left:6px}
+a{color:inherit;text-decoration:none;font-size:14px}a:hover{text-decoration:underline}button{color:inherit;font:inherit;cursor:pointer;border:0}
+.stage{position:relative;isolation:isolate;overflow:hidden;background:#231a33;border-radius:22px;padding:26px 30px;background:radial-gradient(ellipse at 82% 140%,#af76ee,transparent 60%),radial-gradient(ellipse at 25% -65%,#705092,transparent 68%),#211831}
+.stage:before{content:'';position:absolute;inset:-100% -12% -100% 26%;background:repeating-radial-gradient(ellipse closest-side,transparent 0 9px,#eddfff24 10px,transparent 11px 18px);transform:rotate(-27deg) scaleX(1.45);z-index:-1;mask-image:linear-gradient(90deg,transparent 14%,black)}
+small,.bar{font:12px Menlo,monospace;letter-spacing:1px;text-transform:uppercase}
+h1{text-align:center;margin:clamp(64px,7vw,105px) 0;font-size:clamp(38px,9.6vw,128px);letter-spacing:-.075em;line-height:1.1}
+#word{display:inline-block;color:#ddc7ff;font-family:Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.07em}
+#again{border-radius:24px;background:#ffffff19;border:1px solid #ffffff50;padding:10px 17px;font:600 14px Helvetica,sans-serif}#again:hover{background:#ffffff30}
+h2{font-size:22px;letter-spacing:-.8px;margin:26px 0 14px}
+#list{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+#list button{text-align:left;background:#201d26;padding:15px;border-radius:10px;font-weight:550;display:flex;gap:13px;align-items:center}
+#list button:hover{background:#393041}#list [aria-pressed=true],#list [aria-pressed=true]:hover{background:var(--accent);color:#171021}small{opacity:.74}
+footer{border-top:1px solid #ffffff26;margin-top:32px;padding:24px 0 36px;flex-wrap:wrap}footer a{color:var(--accent);font-weight:bold}p{margin:3px 0;font-size:15px;color:#c1bbc8}
+@media(max-width:1040px){#list{grid-template-columns:repeat(3,1fr)}.stage{padding:18px}.bar{font-size:10px}.brand{font-size:18px}#list button{padding:12px 8px;gap:6px;font-size:14px}}
+@media(max-width:510px){#list{grid-template-columns:repeat(2,1fr)}header{padding:18px 0}.brand img{width:29px}.bar{letter-spacing:0}}
+.brand:hover{text-decoration:none}button:disabled{cursor:default;opacity:.5}a:focus-visible,button:focus-visible{outline:2px solid white;outline-offset:3px}
+</style>
+<header><a class="brand" href="https://www.cloudlyrics.org/"><img src="effects.svg" alt="">CloudLyrics <em>Effects</em></a><a href="https://github.com/coolnerdave/cloudlyrics-effects">GitHub ↗</a></header>
+<main><section class="stage"><div class="bar"><span>Word effects / Playground</span><span id="num"></span></div>
+<h1>Let it <span id="word">echo</span></h1>
+<div class="bar"><button id="again">↻ &nbsp; Replay</button><span id="status" aria-live="polite"></span></div></section>
+<h2>Try an effect</h2><div id="list"></div></main>
+<footer><div><strong>Got a move in mind?</strong><p>Share an idea or build a new word effect with the community.</p></div>
+<a href="https://github.com/coolnerdave/cloudlyrics-effects/issues/new">Suggest an effect ↗</a><a href="https://github.com/coolnerdave/cloudlyrics-effects#use-it">Use the library ↗</a></footer>
+<script src="../word-effects.js"></script><script>
+const el=id=>document.getElementById(id), player=WordEffects.create({element:()=>el('word')})
+player.setWords([{start:0,end:1250,line:0,k:0}])
+const names=WordEffects.EFFECTS, motion=matchMedia('(prefers-reduced-motion: reduce)')
+let selected='echo'
+function choose(name,play=true){
+ player.stop()
+ selected=name
+ const i=names.indexOf(name)
+ el('num').textContent=String(i+1).padStart(2,'0')+' / '+names.length
+ el('status').textContent=motion.matches?'Reduced motion':name+' · 1.25 s'
+ el('again').disabled=motion.matches
+ Array.from(el('list').children).forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+ if(play&&!motion.matches)player.preview(0,0,name)
+}
+names.forEach((name,i)=>{
+ const b=document.createElement('button')
+ b.innerHTML='<small>'+String(i+1).padStart(2,'0')+'</small>'+name[0].toUpperCase()+name.slice(1)
+ b.onclick=()=>choose(name)
+ el('list').append(b)
+})
+el('again').onclick=()=>choose(selected)
+motion.onchange=()=>choose(selected,false)
+choose('echo',false)
+</script></html>
